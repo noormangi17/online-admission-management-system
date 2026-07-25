@@ -478,44 +478,42 @@ export default function ManageApplications() {
                             </h3>
 
                             <div className="grid md:grid-cols-2 gap-4">
+                              <a
+                                  href={selectedApplication.documents?.profilePhoto?.startsWith("http") ? selectedApplication.documents?.profilePhoto : `${BACKEND_URL}${selectedApplication.documents?.profilePhoto}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="border rounded-lg p-3 hover:bg-gray-100 flex items-center gap-2 font-semibold text-slate-800"
+                              >
+                                  📷 Profile Photo
+                              </a>
 
-    <a
-        href={`${BACKEND_URL}${selectedApplication.documents?.profilePhoto}`}
-        target="_blank"
-        rel="noreferrer"
-        className="border rounded-lg p-3 hover:bg-gray-100"
-    >
-        📷 Profile Photo
-    </a>
+                              <a
+                                  href={selectedApplication.documents?.marksheet10?.startsWith("http") ? selectedApplication.documents?.marksheet10 : `${BACKEND_URL}${selectedApplication.documents?.marksheet10}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="border rounded-lg p-3 hover:bg-gray-100 flex items-center gap-2 font-semibold text-slate-800"
+                              >
+                                  📄 10th Marksheet
+                              </a>
 
-    <a
-        href={`${BACKEND_URL}${selectedApplication.documents?.marksheet10}`}
-        target="_blank"
-        rel="noreferrer"
-        className="border rounded-lg p-3 hover:bg-gray-100"
-    >
-        📄 10th Marksheet
-    </a>
+                              <a
+                                  href={selectedApplication.documents?.marksheet12?.startsWith("http") ? selectedApplication.documents?.marksheet12 : `${BACKEND_URL}${selectedApplication.documents?.marksheet12}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="border rounded-lg p-3 hover:bg-gray-100 flex items-center gap-2 font-semibold text-slate-800"
+                              >
+                                  📄 12th Marksheet
+                              </a>
 
-    <a
-        href={`${BACKEND_URL}${selectedApplication.documents?.marksheet12}`}
-        target="_blank"
-        rel="noreferrer"
-        className="border rounded-lg p-3 hover:bg-gray-100"
-    >
-        📄 12th Marksheet
-    </a>
-
-    <a
-        href={`${BACKEND_URL}${selectedApplication.documents?.idProof}`}
-        target="_blank"
-        rel="noreferrer"
-        className="border rounded-lg p-3 hover:bg-gray-100"
-    >
-        🪪 ID Proof
-    </a>
-
-</div>
+                              <a
+                                  href={selectedApplication.documents?.idProof?.startsWith("http") ? selectedApplication.documents?.idProof : `${BACKEND_URL}${selectedApplication.documents?.idProof}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="border rounded-lg p-3 hover:bg-gray-100 flex items-center gap-2 font-semibold text-slate-800"
+                              >
+                                  🪪 ID Proof
+                              </a>
+                          </div>
                         </div>
                         {/* Footer */}
 

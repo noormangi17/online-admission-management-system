@@ -59,16 +59,23 @@ exports.createApplication = async (req, res, next) => {
       });
     }
 
+    const { uploadFileToCloud } = require('../utils/cloudinaryUpload');
+
+    const profilePhotoUrl = await uploadFileToCloud(files.profilePhoto?.[0]);
+    const marksheet10Url = await uploadFileToCloud(files.marksheet10?.[0]);
+    const marksheet12Url = await uploadFileToCloud(files.marksheet12?.[0]);
+    const idProofUrl = await uploadFileToCloud(files.idProof?.[0]);
+
     const application = await Application.create({
       studentId: req.user._id,
       personalInfo: { fullName, fatherName, motherName, cnic, dob, gender, email, phone, address },
       academicInfo: { previousQualification, percentage, passingYear, instituteName },
       courseApplied,
       documents: {
-        profilePhoto: filePath(files.profilePhoto?.[0]),
-        marksheet10: filePath(files.marksheet10?.[0]),
-        marksheet12: filePath(files.marksheet12?.[0]),
-        idProof: filePath(files.idProof?.[0]),
+        profilePhoto: profilePhotoUrl,
+        marksheet10: marksheet10Url,
+        marksheet12: marksheet12Url,
+        idProof: idProofUrl,
       },
     });
 

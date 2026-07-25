@@ -244,7 +244,12 @@ export default function ApplicationPrintModal({ applicationId, onClose }) {
                   <div className="w-24 h-28 border-2 border-slate-800 rounded flex flex-col items-center justify-center text-center p-1 bg-slate-50 print:bg-white shrink-0 overflow-hidden">
                     {application.documents?.profilePhoto ? (
                       <img
-                        src={`${BACKEND_URL}${application.documents.profilePhoto}`}
+                        src={
+                          application.documents.profilePhoto.startsWith("http://") ||
+                          application.documents.profilePhoto.startsWith("https://")
+                            ? application.documents.profilePhoto
+                            : `${BACKEND_URL}${application.documents.profilePhoto}`
+                        }
                         alt="Passport Photo"
                         className="w-full h-full object-cover"
                       />
