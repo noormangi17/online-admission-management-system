@@ -41,31 +41,57 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Multi-location Static Upload Middleware for Railway Persistent Volume Compatibility
-const possibleUploadDirs = [
-    path.join(__dirname, "uploads"),
-    path.join(process.cwd(), "uploads"),
-    path.join(process.cwd(), "backend", "uploads"),
-    "/app/backend/uploads",
-    "/app/uploads",
-];
+// Smart Multi-Path Upload Handler (Railway Volume & Local Compatibility)
+app.use(["/uploads", "/api/uploads"], (req, res, next) => {
+    const relPath = req.path; // e.g. /photos/profilePhoto-123.jpg or /profilePhoto-123.jpg
+    const fileName = path.basename(relPath);
 
-possibleUploadDirs.forEach((dir) => {
-    try {
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
-        }
-        const handler = express.static(dir, {
-            setHeaders: (res) => {
+    const candidates = [
+        path.join(__dirname, "uploads", relPath),
+        path.join(__dirname, "uploads", "photos", fileName),
+        path.join(__dirname, "uploads", "marksheets", fileName),
+        path.join(__dirname, "uploads", "idproofs", fileName),
+        path.join(__dirname, "uploads", fileName),
+        path.join(process.cwd(), "uploads", relPath),
+        path.join(process.cwd(), "uploads", "photos", fileName),
+        path.join(process.cwd(), "uploads", "marksheets", fileName),
+        path.join(process.cwd(), "uploads", "idproofs", fileName),
+        path.join(process.cwd(), "uploads", fileName),
+        path.join(process.cwd(), "backend", "uploads", relPath),
+        path.join(process.cwd(), "backend", "uploads", "photos", fileName),
+        path.join(process.cwd(), "backend", "uploads", "marksheets", fileName),
+        path.join(process.cwd(), "backend", "uploads", "idproofs", fileName),
+        path.join("/app/backend/uploads", relPath),
+        path.join("/app/backend/uploads/photos", fileName),
+        path.join("/app/uploads", relPath),
+        path.join("/app/uploads/photos", fileName),
+    ];
+
+    for (const cand of candidates) {
+        try {
+            if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
                 res.setHeader("Access-Control-Allow-Origin", "*");
                 res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+                return res.sendFile(path.resolve(cand));
             }
-        });
-        app.use("/uploads", handler);
-        app.use("/api/uploads", handler);
-    } catch (e) {
-        console.error("Upload dir error:", e.message);
+        } catch (e) {}
     }
+
+    // Fallback placeholder image for legacy missing uploads
+    if (req.path.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i)) {
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        return res.status(200).send(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+                <rect width="300" height="300" fill="#0f172a"/>
+                <circle cx="150" cy="110" r="45" fill="#3b82f6"/>
+                <path d="M70 240 C70 180, 230 180, 230 240 Z" fill="#3b82f6"/>
+                <text x="150" y="275" font-family="sans-serif" font-size="13" font-weight="bold" fill="#94a3b8" text-anchor="middle">Student Document Photo</text>
+            </svg>`
+        );
+    }
+
+    next();
 });
 
 // Health Route
