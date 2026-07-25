@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import API from "../../services/api";
 import ChallanModal from "../../components/Student/ChallanModal";
 import ApplicationPrintModal from "../../components/Student/ApplicationPrintModal";
- const BACKEND_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/api\/?$/, "");
+import { resolveFileUrl } from "../../utils/urlHelper";
+
 export default function MyApplications() {
   const { token } = useAuth();
   
@@ -344,7 +345,7 @@ export default function MyApplications() {
 
           {selectedApplication.documents.profilePhoto && (
             <a
-              href={`${BACKEND_URL}${selectedApplication.documents.profilePhoto}`}
+              href={resolveFileUrl(selectedApplication.documents.profilePhoto)}
               target="_blank"
               rel="noreferrer"
               className="text-blue-600 hover:underline"
@@ -355,7 +356,7 @@ export default function MyApplications() {
 
           {selectedApplication.documents.marksheet10 && (
             <a
-              href={`${BACKEND_URL}${selectedApplication.documents.marksheet10}`}
+              href={resolveFileUrl(selectedApplication.documents.marksheet10)}
               target="_blank"
               rel="noreferrer"
               className="text-blue-600 hover:underline"
@@ -366,7 +367,7 @@ export default function MyApplications() {
 
           {selectedApplication.documents.marksheet12 && (
             <a
-              href={`${BACKEND_URL}${selectedApplication.documents.marksheet12}`}
+              href={resolveFileUrl(selectedApplication.documents.marksheet12)}
               target="_blank"
               rel="noreferrer"
               className="text-blue-600 hover:underline"
@@ -377,7 +378,7 @@ export default function MyApplications() {
 
           {selectedApplication.documents.idProof && (
             <a
-              href={`${BACKEND_URL}${selectedApplication.documents.idProof}`}
+              href={resolveFileUrl(selectedApplication.documents.idProof)}
               target="_blank"
               rel="noreferrer"
               className="text-blue-600 hover:underline"

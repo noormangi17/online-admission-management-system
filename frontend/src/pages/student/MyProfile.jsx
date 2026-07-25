@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import API from "../../services/api";
 import StudentLayout from "../../components/Student/StudentLayout";
+import { resolveFileUrl } from "../../utils/urlHelper";
 import ChallanModal from "../../components/Student/ChallanModal";
 import ApplicationPrintModal from "../../components/Student/ApplicationPrintModal";
 import {
@@ -223,7 +224,7 @@ export default function MyProfile() {
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/10 border-2 border-white/20 backdrop-blur-md flex items-center justify-center text-3xl sm:text-4xl font-extrabold text-white shadow-lg overflow-hidden">
                     {latestApp?.documents?.profilePhoto ? (
                       <img
-                        src={`${BACKEND_URL}${latestApp.documents.profilePhoto}`}
+                        src={resolveFileUrl(latestApp.documents.profilePhoto)}
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
