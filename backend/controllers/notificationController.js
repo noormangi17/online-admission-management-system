@@ -7,7 +7,9 @@ const sendEmail = require('../utils/sendEmail');
 // @access  Private
 exports.getNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ userId: req.user._id }).sort({ createdAt: -1 });
+    const notifications = await Notification.find({
+      $or: [{ userId: req.user._id }, { studentId: req.user._id }],
+    }).sort({ createdAt: -1 });
     const unreadCount = notifications.filter((n) => !n.isRead).length;
     res.status(200).json({ success: true, notifications, unreadCount });
   } catch (error) {
@@ -16,11 +18,14 @@ exports.getNotifications = async (req, res, next) => {
 };
 
 // @desc    Mark single notification as read
-// @route   PUT /api/notifications/:id/read
+// @route   PUT/PATCH /api/notifications/:id/read
 // @access  Private
 exports.markAsRead = async (req, res, next) => {
   try {
-    const notification = await Notification.findOne({ _id: req.params.id, userId: req.user._id });
+    const notification = await Notification.findOne({
+      _id: req.params.id,
+      $or: [{ userId: req.user._id }, { studentId: req.user._id }],
+    });
     if (!notification) {
       return res.status(404).json({ success: false, message: 'Notification not found' });
     }
@@ -37,7 +42,13 @@ exports.markAsRead = async (req, res, next) => {
 // @access  Private
 exports.markAllAsRead = async (req, res, next) => {
   try {
-    await Notification.updateMany({ userId: req.user._id, isRead: false }, { isRead: true });
+    await Notification.updateMany(
+      {
+        $or: [{ userId: req.user._id }, { studentId: req.user._id }],
+        isRead: false,
+      },
+      { isRead: true }
+    );
     res.status(200).json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {
     next(error);
@@ -56,7 +67,12 @@ exports.sendManualNotification = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    const notification = await Notification.create({ userId, message, type: 'manual' });
+    const notification = await Notification.create({
+      userId,
+      studentId: userId,
+      message,
+      type: 'manual',
+    });
 
     sendEmail({
       to: student.email,

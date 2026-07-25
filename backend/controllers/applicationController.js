@@ -18,7 +18,7 @@ exports.createApplication = async (req, res, next) => {
     }
 
     const {
-      fullName, fatherName, motherName, dob, gender, email, phone, address,
+      fullName, fatherName, motherName, cnic, dob, gender, email, phone, address,
       previousQualification, percentage, passingYear, instituteName, courseApplied,
     } = req.body;
 
@@ -34,7 +34,7 @@ exports.createApplication = async (req, res, next) => {
 
     const application = await Application.create({
       studentId: req.user._id,
-      personalInfo: { fullName, fatherName, motherName, dob, gender, email, phone, address },
+      personalInfo: { fullName, fatherName, motherName, cnic, dob, gender, email, phone, address },
       academicInfo: { previousQualification, percentage, passingYear, instituteName },
       courseApplied,
       documents: {
@@ -45,12 +45,19 @@ exports.createApplication = async (req, res, next) => {
       },
     });
 
-    // Notify admin panel (create notifications for superadmin/officer would need a query;
-    // Notify the student about submission
+    // Notify the student about submission & challan generation
     await Notification.create({
       userId: req.user._id,
+      studentId: req.user._id,
       message: `Your application ${application.applicationId} has been submitted successfully.`,
       type: 'application_submitted',
+    });
+
+    await Notification.create({
+      userId: req.user._id,
+      studentId: req.user._id,
+      message: `Payment Challan ${application.challanNumber} has been generated for your application ${application.applicationId}.`,
+      type: 'challan_generated',
     });
 
     // Notify all admin users (superadmin/officer) about new submission
@@ -212,6 +219,7 @@ exports.updateApplicationStatus = async (req, res, next) => {
 
     await Notification.create({
       userId: application.studentId,
+      studentId: application.studentId,
       message: `Your application ${application.applicationId} status changed to ${status.replace('_', ' ')}.`,
       type: 'status_change',
     });
@@ -223,6 +231,62 @@ exports.updateApplicationStatus = async (req, res, next) => {
     }).catch((e) => console.error('Email error:', e.message));
 
     res.status(200).json({ success: true, application });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get payment challan details for application
+// @route   GET /api/applications/:id/challan
+// @access  Private
+exports.getChallan = async (req, res, next) => {
+  try {
+    const application = await Application.findById(req.params.id)
+      .populate('courseApplied')
+      .populate('studentId', 'name email phone');
+
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found' });
+    }
+
+    if (req.user.role === 'student' && application.studentId._id.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this challan' });
+    }
+
+    const issueDate = application.submittedAt || application.createdAt || new Date();
+    const dueDate = new Date(issueDate);
+    dueDate.setDate(dueDate.getDate() + 7);
+
+    const admissionFee = application.courseApplied?.fee || 0;
+    const processingFee = 500;
+    const totalAmount = admissionFee + processingFee;
+
+    const challan = {
+      challanNumber: application.challanNumber || `CHAL-${new Date().getFullYear()}-0001`,
+      challanStatus: application.challanStatus || 'Pending',
+      applicationId: application.applicationId,
+      studentName: application.personalInfo?.fullName || application.studentId?.name,
+      fatherName: application.personalInfo?.fatherName || '',
+      email: application.personalInfo?.email || application.studentId?.email,
+      phone: application.personalInfo?.phone || application.studentId?.phone,
+      program: application.courseApplied?.courseName || 'N/A',
+      duration: application.courseApplied?.duration || 'N/A',
+      issueDate,
+      dueDate,
+      feeBreakdown: {
+        admissionFee,
+        processingFee,
+        totalAmount,
+      },
+      bankInstructions: [
+        'Deposit fee at any authorized bank branch across the country.',
+        'Ensure bank stamp & authorized signature are affixed on Student & Institute copies.',
+        'Fee once deposited is non-refundable and non-transferable.',
+        'Keep the Student Copy safe for future reference and verification.',
+      ],
+    };
+
+    res.status(200).json({ success: true, challan, application });
   } catch (error) {
     next(error);
   }

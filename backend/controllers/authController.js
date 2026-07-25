@@ -56,7 +56,10 @@ exports.login = async (req, res, next) => {
     }
 
     if (!user.isActive) {
-      return res.status(403).json({ success: false, message: 'Your account has been deactivated. Contact admin.' });
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been deactivated by the Administrator. Please contact the Admission Office for assistance.'
+      });
     }
 
     const isMatch = await user.matchPassword(password);
@@ -207,6 +210,34 @@ exports.changePassword = async (req, res, next) => {
     await user.save();
 
     res.status(200).json({ success: true, message: 'Password changed successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get student profile with all submitted applications
+// @route   GET /api/auth/profile
+// @access  Private
+exports.getStudentProfile = async (req, res, next) => {
+  try {
+    const Application = require('../models/Application');
+    const user = req.user;
+    const applications = await Application.find({ studentId: user._id })
+      .populate('courseApplied')
+      .sort({ submittedAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      studentInfo: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        address: user.address || '',
+        role: user.role,
+      },
+      applications,
+    });
   } catch (error) {
     next(error);
   }

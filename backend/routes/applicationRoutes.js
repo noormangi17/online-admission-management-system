@@ -9,6 +9,7 @@ const {
   updateApplicationStatus,
   getApplicationStats,
   downloadApplicationPDF,
+  getChallan,
 } = require('../controllers/applicationController');
 const { protect } = require('../middleware/auth');
 const { roleCheck } = require('../middleware/roleCheck');
@@ -22,6 +23,7 @@ router.post('/', protect, roleCheck('student'), applicationUpload, createApplica
 router.get('/', protect, roleCheck('superadmin', 'officer'), getApplications);
 
 router.get('/:id', protect, getApplication);
+router.get('/:id/challan', protect, getChallan);
 router.get('/:id/pdf', protect, downloadApplicationPDF);
 router.put('/:id', protect, roleCheck('student'), applicationUpload, updateApplication);
 router.put('/:id/status', protect, roleCheck('superadmin', 'officer'), updateApplicationStatus);

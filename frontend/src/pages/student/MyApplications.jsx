@@ -3,6 +3,8 @@ import axios from "axios";
 import StudentLayout from "../../components/Student/StudentLayout";
 import { useAuth } from "../../context/AuthContext";
 import API from "../../services/api";
+import ChallanModal from "../../components/Student/ChallanModal";
+import ApplicationPrintModal from "../../components/Student/ApplicationPrintModal";
  const BACKEND_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/api\/?$/, "");
 export default function MyApplications() {
   const { token } = useAuth();
@@ -11,6 +13,8 @@ export default function MyApplications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [challanAppId, setChallanAppId] = useState(null);
+  const [printAppId, setPrintAppId] = useState(null);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -217,17 +221,31 @@ export default function MyApplications() {
       <div className="flex flex-wrap gap-2 justify-center">
 
         <button
+          onClick={() => setPrintAppId(app._id)}
+          className="bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 cursor-pointer"
+        >
+          Form PDF
+        </button>
+
+        <button
           onClick={() => setSelectedApplication(app)}
-          className="bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700"
+          className="bg-slate-600 text-white px-3 py-2 rounded hover:bg-slate-700 cursor-pointer"
         >
           View
         </button>
 
         <button
           onClick={() => downloadPDF(app._id)}
-          className="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700"
+          className="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 cursor-pointer"
         >
           PDF
+        </button>
+
+        <button
+          onClick={() => setChallanAppId(app._id)}
+          className="bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700 cursor-pointer"
+        >
+          Challan
         </button>
 
         {app.status === "pending" && (
@@ -435,11 +453,18 @@ export default function MyApplications() {
 
       </div>
 
-      <div className="flex justify-end mt-8">
+      <div className="flex justify-between items-center mt-8 pt-4 border-t">
+
+        <button
+          onClick={() => setChallanAppId(selectedApplication._id)}
+          className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg font-semibold flex items-center gap-2 transition cursor-pointer"
+        >
+          Print / Download Challan
+        </button>
 
         <button
           onClick={() => setSelectedApplication(null)}
-          className="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700"
+          className="bg-red-600 text-white px-6 py-2.5 rounded-lg hover:bg-red-700 font-semibold cursor-pointer"
         >
           Close
         </button>
@@ -450,6 +475,20 @@ export default function MyApplications() {
 
   </div>
 
+)}
+
+{challanAppId && (
+  <ChallanModal
+    applicationId={challanAppId}
+    onClose={() => setChallanAppId(null)}
+  />
+)}
+
+{printAppId && (
+  <ApplicationPrintModal
+    applicationId={printAppId}
+    onClose={() => setPrintAppId(null)}
+  />
 )}
 
 </div>

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import API from "../../services/api";
+import ChallanModal from "../Student/ChallanModal";
 
 export default function ApplicationForm() {
+    const [createdAppId, setCreatedAppId] = useState(null);
     const [formData, setFormData] = useState({
         // Personal Information
         fullName: "",
         fatherName: "",
         motherName: "",
+        cnic: "",
         dob: "",
         gender: "",
         email: "",
@@ -67,6 +70,7 @@ const fetchCourses = async () => {
             data.append("fullName", formData.fullName);
             data.append("fatherName", formData.fatherName);
             data.append("motherName", formData.motherName);
+            data.append("cnic", formData.cnic);
             data.append("dob", formData.dob);
             data.append("gender", formData.gender);
             data.append("email", formData.email);
@@ -95,17 +99,29 @@ const fetchCourses = async () => {
             if (formData.idProof)
                 data.append("idProof", formData.idProof);
 
-            await API.post("/applications", data, {
+            const res = await API.post("/applications", data, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
 
+            const submittedApp = res.data?.application;
+            const challanNo = submittedApp?.challanNumber || "Generated";
+            const appId = submittedApp?.applicationId || "";
+
             Swal.fire({
                 icon: "success",
-                title: "Application Submitted",
-                text: "Application submitted successfully.",
+                title: "Application Submitted Successfully!",
+                text: `Application ID: ${appId}. Your 3-copy Fee Challan (${challanNo}) has been generated.`,
+                showCancelButton: true,
+                confirmButtonText: "Print / Download Challan",
+                cancelButtonText: "Close",
+                confirmButtonColor: "#6b21a8",
+            }).then((result) => {
+                if (result.isConfirmed && submittedApp?._id) {
+                    setCreatedAppId(submittedApp._id);
+                }
             });
 
         } catch (err) {
@@ -177,6 +193,21 @@ const fetchCourses = async () => {
                             value={formData.motherName}
                             onChange={handleChange}
                             placeholder="Enter Mother Name"
+                            className="w-full border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold mb-2">
+                            CNIC / B-Form Number
+                        </label>
+
+                        <input
+                            type="text"
+                            name="cnic"
+                            value={formData.cnic}
+                            onChange={handleChange}
+                            placeholder="35202-XXXXXXX-X"
                             className="w-full border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-600"
                         />
                     </div>
@@ -447,6 +478,12 @@ const fetchCourses = async () => {
 
                 </div>
             </div>
+            {createdAppId && (
+                <ChallanModal
+                    applicationId={createdAppId}
+                    onClose={() => setCreatedAppId(null)}
+                />
+            )}
         </form>
     );
 }

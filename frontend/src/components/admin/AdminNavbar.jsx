@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import API from "../../services/api";
-import { FaBell, FaRegEnvelope, FaExclamationCircle } from 'react-icons/fa';
+import { FaBell, FaRegEnvelope, FaExclamationCircle, FaUserShield, FaSignOutAlt } from "react-icons/fa";
 
 export default function AdminNavbar() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function AdminNavbar() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const user = JSON.parse(localStorage.getItem("user"));
@@ -42,14 +42,6 @@ export default function AdminNavbar() {
     return () => window.removeEventListener("click", onClick);
   }, []);
 
-  const markAsRead = async (id) => {
-    try {
-      await API.put(`/notifications/${id}/read`);
-      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, isRead: true } : n)));
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch (e) {}
-  };
-
   const markAllRead = async () => {
     try {
       await API.put(`/notifications/read-all`);
@@ -59,87 +51,102 @@ export default function AdminNavbar() {
   };
 
   return (
-    <header className="bg-white shadow-md px-8 py-4 flex justify-between items-center">
-
+    <header className="bg-white border-b border-slate-200/80 px-8 py-4 flex justify-between items-center sticky top-0 z-30 shadow-xs">
       <div>
-        <h2 className="text-2xl font-bold text-gray-800">Admin Dashboard</h2>
-        <p className="text-sm text-gray-500">Welcome, {user?.name}</p>
+        <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          Super Admin Control Panel
+        </h2>
+        <p className="text-xs text-slate-500 font-medium">
+          Institutional Governance & Admission Secretariat
+        </p>
       </div>
 
       <div className="flex items-center gap-4">
+        {/* Notifications Dropdown */}
         <div className="relative" ref={dropdownRef}>
-          <button onClick={() => setOpen((v) => !v)} className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 text-gray-800 hover:bg-gray-200">
-            {unreadCount > 0 && <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-red-500 rounded-full">{unreadCount}</span>}
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-              <path d="M12 2C9.243 2 7 4.243 7 7v3.586l-.707.707A1 1 0 006 12v1h12v-1a1 1 0 00-.293-.707L17 10.586V7c0-2.757-2.243-5-5-5z" />
-              <path d="M19 13H5v2h14v-2zm-7 7c1.654 0 3-1.346 3-3h-6c0 1.654 1.346 3 3 3z" />
-            </svg>
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+          >
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white bg-red-500 rounded-full shadow-xs">
+                {unreadCount}
+              </span>
+            )}
+            <FaBell className="text-sm text-slate-600" />
           </button>
 
           {open && (
-            <div className="absolute right-0 mt-3 w-96 bg-white text-gray-800 rounded-xl shadow-lg overflow-hidden z-50">
-              <div className="p-3 border-b flex items-center justify-between">
-                <div className="flex items-center gap-3"><FaBell className="text-blue-600" /><strong>Notifications</strong></div>
-                <button onClick={markAllRead} className="text-sm text-blue-600 hover:underline">Mark all read</button>
+            <div className="absolute right-0 mt-3 w-96 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-fadeIn">
+              <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FaBell className="text-yellow-400 text-sm" />
+                  <strong className="text-xs uppercase tracking-wider">System Notifications</strong>
+                </div>
+                <button onClick={markAllRead} className="text-xs text-blue-400 hover:underline">
+                  Mark all read
+                </button>
               </div>
-              <div className="max-h-72 overflow-auto p-2">
-                {notifications.length === 0 && <div className="p-4 text-sm text-gray-600">No notifications</div>}
 
-                {notifications.filter(n => !n.isRead).length > 0 && (
-                  <div className="mb-2">
-                    <div className="text-xs text-gray-500 px-3 py-1">Unread</div>
-                    {notifications.filter(n => !n.isRead).map(n => (
-                      <div key={n._id} className="p-3 rounded-lg hover:bg-gray-50 cursor-pointer flex justify-between items-start">
-                        <div className="flex gap-3">
-                          <div className="mt-1 text-blue-600"><FaRegEnvelope /></div>
-                          <div>
-                            <div className="text-sm font-medium">{n.message}</div>
-                            <div className="text-xs text-gray-500 mt-1">{timeAgo(n.createdAt)}</div>
-                          </div>
+              <div className="max-h-72 overflow-y-auto p-2 divide-y divide-slate-100">
+                {notifications.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-500">No notifications found</div>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n._id}
+                      className={`p-3 rounded-xl hover:bg-slate-50 transition cursor-pointer flex justify-between items-start text-xs ${
+                        n.isRead ? "opacity-60" : "bg-blue-50/40"
+                      }`}
+                    >
+                      <div className="flex gap-2.5">
+                        <FaRegEnvelope className="text-blue-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-slate-900 leading-snug">{n.message}</p>
+                          <span className="text-[10px] text-slate-400 block mt-1">
+                            {timeAgo(n.createdAt)}
+                          </span>
                         </div>
-                        <div><Link to="/admin/applications" onClick={() => setOpen(false)} className="text-blue-600 text-sm hover:underline">Open</Link></div>
                       </div>
-                    ))}
-                  </div>
+                      <Link
+                        to="/admin/applications"
+                        onClick={() => setOpen(false)}
+                        className="text-[11px] font-bold text-blue-600 hover:underline shrink-0"
+                      >
+                        Open
+                      </Link>
+                    </div>
+                  ))
                 )}
-
-                {notifications.filter(n => n.isRead).length > 0 && (
-                  <div>
-                    <div className="text-xs text-gray-500 px-3 py-1">Earlier</div>
-                    {notifications.filter(n => n.isRead).map(n => (
-                      <div key={n._id} className="p-3 rounded-lg hover:bg-gray-50 cursor-pointer flex justify-between items-start opacity-80">
-                        <div className="flex gap-3">
-                          <div className="mt-1 text-gray-500"><FaExclamationCircle /></div>
-                          <div>
-                            <div className="text-sm">{n.message}</div>
-                            <div className="text-xs text-gray-500 mt-1">{timeAgo(n.createdAt)}</div>
-                          </div>
-                        </div>
-                        <div><Link to="/admin/applications" onClick={() => setOpen(false)} className="text-blue-600 text-sm hover:underline">Open</Link></div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
               </div>
-              <div className="p-2 text-center border-t"><Link to="/admin/applications" onClick={() => setOpen(false)} className="text-blue-700 hover:underline">View all</Link></div>
             </div>
           )}
         </div>
 
-        <button onClick={handleLogout} className="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg">Logout</button>
+        {/* User Info Badge */}
+        <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-bold uppercase">
+            <FaUserShield className="text-yellow-400" />
+          </div>
+          <div>
+            <span className="font-bold text-slate-900 text-xs block leading-none">
+              {user?.name || "Super Admin"}
+            </span>
+            <span className="text-[9px] font-extrabold text-blue-600 uppercase tracking-wider block mt-0.5">
+              System Admin
+            </span>
+          </div>
+        </div>
       </div>
-
     </header>
   );
 }
 
-// helper: relative time
 function timeAgo(dateStr) {
   const d = new Date(dateStr);
   const diff = Math.floor((Date.now() - d.getTime()) / 1000);
   if (diff < 60) return `${diff}s ago`;
-  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
-  return `${Math.floor(diff/86400)}d ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
 }

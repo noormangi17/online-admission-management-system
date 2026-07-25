@@ -1,430 +1,305 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import API from "../../services/api";
 import AdminLayout from "../../components/admin/AdminLayout";
+import { FaUsers, FaUserShield, FaUserGraduate, FaSearch, FaEdit, FaTrash, FaCheck, FaTimes, FaBan, FaCheckCircle } from "react-icons/fa";
 
 export default function ManageUsers() {
-
   const [users, setUsers] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
-
   const [loading, setLoading] = useState(true);
-
   const [search, setSearch] = useState("");
-
   const [roleFilter, setRoleFilter] = useState("");
-
   const [editingUser, setEditingUser] = useState(null);
+  const [roleInput, setRoleInput] = useState("");
 
   useEffect(() => {
     fetchUsers();
   }, []);
 
   useEffect(() => {
-
     let data = [...users];
 
     if (search) {
-
       const value = search.toLowerCase();
-
       data = data.filter(
-        user =>
-          user.name?.toLowerCase().includes(value) ||
-          user.email?.toLowerCase().includes(value)
+        (u) =>
+          u.name?.toLowerCase().includes(value) ||
+          u.email?.toLowerCase().includes(value)
       );
-
     }
 
     if (roleFilter) {
-
-      data = data.filter(
-        user => user.role === roleFilter
-      );
-
+      data = data.filter((u) => u.role === roleFilter);
     }
 
     setFilteredUsers(data);
-
   }, [search, roleFilter, users]);
 
   const fetchUsers = async () => {
-
     try {
-
       setLoading(true);
-
       const res = await API.get("/users");
-
-      setUsers(res.data.users);
-
-      setFilteredUsers(res.data.users);
-
+      if (res.data && res.data.users) {
+        setUsers(res.data.users);
+      }
     } catch (err) {
-
       console.error(err);
-
-      alert("Unable to load users.");
-
     } finally {
-
       setLoading(false);
-
     }
-
   };
 
-  const deleteUser = async (id) => {
-
-    if (!window.confirm("Delete this user?")) return;
-
+  const handleUpdateRole = async (userId) => {
     try {
-
-      await API.delete(`/users/${id}`);
-
-      fetchUsers();
-
-    } catch (err) {
-
-      console.error(err);
-
-      alert("Unable to delete user.");
-
-    }
-
-  };
-
-  const saveUser = async () => {
-
-    try {
-
-      await API.put(`/users/${editingUser._id}`, {
-
-        name: editingUser.name,
-
-        phone: editingUser.phone,
-
-        role: editingUser.role,
-
-        isActive: editingUser.isActive,
-
+      await API.put(`/users/${userId}`, { role: roleInput });
+      Swal.fire({
+        icon: "success",
+        title: "Role Updated",
+        text: "User role privileges updated successfully.",
+        timer: 1500,
+        showConfirmButton: false,
       });
-
       setEditingUser(null);
-
       fetchUsers();
-
-      alert("User updated successfully.");
-
     } catch (err) {
-
-      console.error(err);
-
-      alert("Unable to update user.");
-
+      Swal.fire("Error", err.response?.data?.message || "Failed to update role", "error");
     }
-
   };
 
-  const activeBadge = (status) => {
+  const handleToggleActive = async (userId, userName, currentActiveStatus) => {
+    const newStatus = !currentActiveStatus;
+    const actionText = newStatus ? "Activate" : "Deactivate";
 
-    return status ? (
+    const result = await Swal.fire({
+      title: `${actionText} User Account?`,
+      text: `Are you sure you want to ${actionText.toLowerCase()} user "${userName}"? ${
+        !newStatus ? "The user will be blocked from logging in until reactivated." : ""
+      }`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: newStatus ? "#10b981" : "#f59e0b",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: `Yes, ${actionText}`,
+    });
 
-      <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
-        Active
-      </span>
+    if (!result.isConfirmed) return;
 
-    ) : (
+    try {
+      await API.put(`/users/${userId}`, { isActive: newStatus });
+      Swal.fire({
+        icon: "success",
+        title: `Account ${newStatus ? "Activated" : "Deactivated"}`,
+        text: `User "${userName}" has been ${newStatus ? "activated" : "deactivated"}.`,
+        timer: 1500,
+        showConfirmButton: false,
+      });
+      fetchUsers();
+    } catch (err) {
+      Swal.fire("Error", err.response?.data?.message || "Failed to update account status", "error");
+    }
+  };
 
-      <span className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">
-        Inactive
-      </span>
+  const handleDeleteUser = async (userId, userName) => {
+    const result = await Swal.fire({
+      title: "Delete Account?",
+      text: `Are you sure you want to permanently delete user "${userName}"?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, Delete Account",
+    });
 
-    );
+    if (!result.isConfirmed) return;
 
+    try {
+      await API.delete(`/users/${userId}`);
+      Swal.fire("Deleted!", "User account has been removed.", "success");
+      fetchUsers();
+    } catch (err) {
+      Swal.fire("Error", err.response?.data?.message || "Failed to delete user", "error");
+    }
   };
 
   return (
-
     <AdminLayout>
+      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        {/* Header & Controls */}
+        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <FaUsers className="text-purple-600" /> User Governance & Account Controls
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Manage student accounts, admission officers, role privileges, and active/deactivated status
+            </p>
+          </div>
 
-      <div className="p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Search Bar */}
+            <div className="relative">
+              <FaSearch className="absolute left-3.5 top-3 text-slate-400 text-xs" />
+              <input
+                type="text"
+                placeholder="Search name or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 focus:bg-white transition w-56 sm:w-64"
+              />
+            </div>
 
-        <div className="flex justify-between items-center mb-6">
-
-          <h1 className="text-3xl font-bold">
-            Manage Users
-          </h1>
-
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4 mb-6">
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-            <input
-              type="text"
-              placeholder="Search by name or email..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="border rounded-lg px-4 py-2 outline-none"
-            />
-
+            {/* Role Filter */}
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="border rounded-lg px-4 py-2"
+              className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 font-semibold text-slate-700 cursor-pointer"
             >
-
-              <option value="">All Roles</option>
-
+              <option value="">All User Roles</option>
               <option value="student">Student</option>
-
               <option value="officer">Admission Officer</option>
-
               <option value="superadmin">Super Admin</option>
-
             </select>
-
           </div>
-
         </div>
-                <div className="bg-white rounded-lg shadow overflow-x-auto">
 
-          <table className="w-full">
-
-            <thead className="bg-gray-100">
-
-              <tr>
-
-                <th className="text-left p-4">Name</th>
-
-                <th className="text-left p-4">Email</th>
-
-                <th className="text-left p-4">Role</th>
-
-                <th className="text-left p-4">Status</th>
-
-                <th className="text-center p-4">Actions</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {loading ? (
-
+        {/* Users Table */}
+        {loading ? (
+          <div className="text-center py-16">
+            <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mx-auto"></div>
+            <p className="text-xs text-slate-500 mt-2">Loading user directory...</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200/80">
                 <tr>
-
-                  <td
-                    colSpan="5"
-                    className="text-center py-8"
-                  >
-                    Loading Users...
-                  </td>
-
+                  <th className="px-6 py-4">User</th>
+                  <th className="px-6 py-4">Email Address</th>
+                  <th className="px-6 py-4">Assigned Role</th>
+                  <th className="px-6 py-4">Account Status</th>
+                  <th className="px-6 py-4">Joined Date</th>
+                  <th className="px-6 py-4 text-center">Actions</th>
                 </tr>
-
-              ) : filteredUsers.length === 0 ? (
-
-                <tr>
-
-                  <td
-                    colSpan="5"
-                    className="text-center py-8"
-                  >
-                    No Users Found
-                  </td>
-
-                </tr>
-
-              ) : (
-
-                filteredUsers.map((user) => (
-
-                  <tr
-                    key={user._id}
-                    className="border-t hover:bg-gray-50"
-                  >
-
-                    <td className="p-4 font-medium">
-                      {user.name}
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="text-center py-12 text-slate-500">
+                      No user accounts found matching your search.
                     </td>
-
-                    <td className="p-4">
-                      {user.email}
-                    </td>
-
-                    <td className="p-4 capitalize">
-                      {user.role}
-                    </td>
-
-                    <td className="p-4">
-                      {activeBadge(user.isActive)}
-                    </td>
-
-                    <td className="p-4 text-center space-x-2">
-
-                      <button
-                        onClick={() => setEditingUser(user)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => deleteUser(user._id)}
-                        className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded"
-                      >
-                        Delete
-                      </button>
-
-                    </td>
-
                   </tr>
+                ) : (
+                  filteredUsers.map((u) => {
+                    const isUserActive = u.isActive !== false;
+                    return (
+                      <tr key={u._id} className="hover:bg-slate-50/80 transition">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                              {u.name ? u.name.charAt(0) : "U"}
+                            </div>
+                            <span className="font-bold text-slate-900">{u.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 font-semibold text-slate-600">{u.email}</td>
+                        <td className="px-6 py-4">
+                          {editingUser === u._id ? (
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                value={roleInput}
+                                onChange={(e) => setRoleInput(e.target.value)}
+                                className="px-2 py-1 border border-slate-300 rounded text-xs"
+                              >
+                                <option value="student">Student</option>
+                                <option value="officer">Officer</option>
+                                <option value="superadmin">Superadmin</option>
+                              </select>
+                              <button
+                                onClick={() => handleUpdateRole(u._id)}
+                                className="bg-emerald-600 text-white p-1 rounded hover:bg-emerald-700 cursor-pointer"
+                              >
+                                <FaCheck />
+                              </button>
+                              <button
+                                onClick={() => setEditingUser(null)}
+                                className="bg-slate-400 text-white p-1 rounded hover:bg-slate-500 cursor-pointer"
+                              >
+                                <FaTimes />
+                              </button>
+                            </div>
+                          ) : (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
+                                u.role === "superadmin"
+                                  ? "bg-purple-100 text-purple-800"
+                                  : u.role === "officer"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-emerald-100 text-emerald-800"
+                              }`}
+                            >
+                              {u.role === "superadmin" && <FaUserShield className="text-[10px]" />}
+                              {u.role === "student" && <FaUserGraduate className="text-[10px]" />}
+                              {u.role}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
+                              isUserActive
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-red-100 text-red-800"
+                            }`}
+                          >
+                            {isUserActive ? "Active" : "Deactivated"}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-slate-500">
+                          {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "N/A"}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          <div className="flex gap-2 justify-center">
+                            {/* Activate / Deactivate Toggle Button */}
+                            <button
+                              onClick={() => handleToggleActive(u._id, u.name, isUserActive)}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer transition ${
+                                isUserActive
+                                  ? "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/60"
+                                  : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60"
+                              }`}
+                            >
+                              {isUserActive ? <FaBan /> : <FaCheckCircle />}
+                              {isUserActive ? "Deactivate" : "Activate"}
+                            </button>
 
-                ))
+                            <button
+                              onClick={() => {
+                                setEditingUser(u._id);
+                                setRoleInput(u.role);
+                              }}
+                              className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                            >
+                              <FaEdit /> Role
+                            </button>
 
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
-                {/* Edit User Modal */}
-
-        {editingUser && (
-
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-
-              <h2 className="text-2xl font-bold mb-6">
-                Edit User
-              </h2>
-
-              <div className="space-y-4">
-
-                <div>
-
-                  <label className="block mb-2 font-medium">
-                    Name
-                  </label>
-
-                  <input
-                    type="text"
-                    value={editingUser.name}
-                    onChange={(e) =>
-                      setEditingUser({
-                        ...editingUser,
-                        name: e.target.value,
-                      })
-                    }
-                    className="w-full border rounded-lg px-4 py-2"
-                  />
-
-                </div>
-
-                <div>
-
-                  <label className="block mb-2 font-medium">
-                    Phone
-                  </label>
-
-                  <input
-                    type="text"
-                    value={editingUser.phone || ""}
-                    onChange={(e) =>
-                      setEditingUser({
-                        ...editingUser,
-                        phone: e.target.value,
-                      })
-                    }
-                    className="w-full border rounded-lg px-4 py-2"
-                  />
-
-                </div>
-
-                <div>
-
-                  <label className="block mb-2 font-medium">
-                    Role
-                  </label>
-
-                  <select
-                    value={editingUser.role}
-                    onChange={(e) =>
-                      setEditingUser({
-                        ...editingUser,
-                        role: e.target.value,
-                      })
-                    }
-                    className="w-full border rounded-lg px-4 py-2"
-                  >
-
-                    <option value="student">
-                      Student
-                    </option>
-
-                    <option value="officer">
-                      Admission Officer
-                    </option>
-
-                    <option value="superadmin">
-                      Super Admin
-                    </option>
-
-                  </select>
-
-                </div>
-
-                <div className="flex items-center gap-3">
-
-                  <input
-                    type="checkbox"
-                    checked={editingUser.isActive}
-                    onChange={(e) =>
-                      setEditingUser({
-                        ...editingUser,
-                        isActive: e.target.checked,
-                      })
-                    }
-                  />
-
-                  <span>Active Account</span>
-
-                </div>
-
-              </div>
-
-              <div className="flex justify-end gap-3 mt-8">
-
-                <button
-                  onClick={() => setEditingUser(null)}
-                  className="px-5 py-2 rounded bg-gray-300 hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  onClick={saveUser}
-                  className="px-5 py-2 rounded bg-green-600 hover:bg-green-700 text-white"
-                >
-                  Save Changes
-                </button>
-
-              </div>
-
-            </div>
-
+                            <button
+                              onClick={() => handleDeleteUser(u._id, u.name)}
+                              className="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                            >
+                              <FaTrash /> Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-
         )}
-              </div>
-
+      </div>
     </AdminLayout>
-
   );
-
 }

@@ -1,61 +1,77 @@
+import React from "react";
 import { FaBell, FaClipboardList, FaCalendarAlt, FaEnvelopeOpenText } from "react-icons/fa";
 
 const notifications = [
   {
-    icon: <FaClipboardList size={28} className="text-blue-600" />,
-    title: "Application Deadline",
-    detail: "Submit your admission form before July 31 to avoid delay.",
-    time: "2 hours ago",
+    icon: <FaClipboardList className="text-xl text-blue-600" />,
+    title: "Application Deadline Session 2026",
+    detail: "Online admission applications close on August 15, 2026. Submit before midnight.",
+    time: "Latest Update",
   },
   {
-    icon: <FaCalendarAlt size={28} className="text-green-600" />,
-    title: "Interview Schedule",
-    detail: "Campus interview slots are now available for selected students.",
-    time: "1 day ago",
+    icon: <FaCalendarAlt className="text-xl text-emerald-600" />,
+    title: "1st Merit List Announcement",
+    detail: "Provisional 1st Merit List for BS Computer Science will be published on August 20.",
+    time: "Scheduled",
   },
   {
-    icon: <FaEnvelopeOpenText size={28} className="text-orange-500" />,
-    title: "Document Reminder",
-    detail: "Upload marksheets and ID proof to complete your application.",
-    time: "3 days ago",
+    icon: <FaEnvelopeOpenText className="text-xl text-amber-500" />,
+    title: "Fee Challan Payment Deadline",
+    detail: "Admitted candidates must deposit 1st semester fee within 7 days of merit list publication.",
+    time: "Notice",
   },
 ];
 
 export default function Notifications() {
   return (
-    <section id="notifications" className="py-24 bg-blue-50">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-6 mb-12">
+    <section id="notifications" className="py-16 sm:py-20 bg-white border-b border-slate-200/80">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-12 border-b border-slate-100 pb-6">
           <div>
-            <h2 className="text-4xl font-bold text-blue-900">Notifications</h2>
-            <p className="text-gray-600 mt-3 max-w-2xl">
-              Stay updated with the latest admission alerts, deadlines, and
-              important announcements.
-            </p>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping"></span>
+              <span className="text-xs uppercase font-extrabold tracking-widest text-blue-600">
+                Official Announcements
+              </span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Admissions & Merit Notifications
+            </h2>
           </div>
-          <div className="rounded-3xl bg-white p-5 shadow-lg text-blue-800">
-            <p className="text-sm uppercase tracking-[0.2em] font-semibold">
-              New alerts
-            </p>
-            <p className="mt-2 text-3xl font-bold">3</p>
+
+          <div className="bg-slate-50 border border-slate-200/80 px-4 py-2 rounded-2xl flex items-center gap-3">
+            <FaBell className="text-blue-600 text-lg" />
+            <span className="text-xs font-bold text-slate-700">3 Active Notices</span>
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {notifications.map((item, index) => (
             <div
               key={index}
-              className="bg-white rounded-3xl p-8 shadow-xl border border-blue-100 hover:-translate-y-1 transition"
+              className="bg-slate-50/70 rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:bg-white transition space-y-3"
             >
-              <div className="mb-5">{item.icon}</div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+              <div className="flex justify-between items-center">
+                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shadow-xs">
+                  {item.icon}
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-white px-2.5 py-1 rounded-full border border-slate-200">
+                  {item.time}
+                </span>
+              </div>
+
+              <h3 className="text-base font-extrabold text-slate-900 leading-snug">
                 {item.title}
               </h3>
-              <p className="text-gray-600 mb-5">{item.detail}</p>
-              <p className="text-sm text-gray-500">{item.time}</p>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {item.detail}
+              </p>
             </div>
           ))}
         </div>
+
       </div>
     </section>
   );

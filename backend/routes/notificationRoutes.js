@@ -8,6 +8,7 @@ const { roleCheck } = require('../middleware/roleCheck');
 
 router.get('/', protect, getNotifications);
 router.put('/:id/read', protect, markAsRead);
+router.patch('/:id/read', protect, markAsRead);
 router.put('/read-all', protect, markAllAsRead);
 router.post('/', protect, roleCheck('superadmin', 'officer'), sendManualNotification);
 

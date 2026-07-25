@@ -1,192 +1,212 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import API from "../../services/api";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { FaBell, FaRegEnvelope, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
+import NotificationDropdown from "./NotificationDropdown";
+import AuthGateModal from "../common/AuthGateModal";
+import { FaUniversity, FaUser, FaFileAlt, FaSignOutAlt, FaPlusCircle, FaChevronDown, FaBars, FaTimes } from "react-icons/fa";
 
-function Navbar() {
-  const { user, logout } = useAuth();
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef(null);
+export default function StudentNavbar() {
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await API.get("/notifications");
-      if (res.data && res.data.success) {
-        setNotifications(res.data.notifications || []);
-        setUnreadCount(res.data.unreadCount || 0);
-      }
-    } catch (e) {
-      // ignore silently
+  const handleApplyClick = () => {
+    if (isAuthenticated) {
+      navigate("/student/apply");
+    } else {
+      setIsAuthModalOpen(true);
     }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
-    const iv = setInterval(fetchNotifications, 20000);
-    return () => clearInterval(iv);
-  }, []);
-
-  useEffect(() => {
-    const onClick = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setOpen(false);
-    };
-    window.addEventListener("click", onClick);
-    return () => window.removeEventListener("click", onClick);
-  }, []);
-
-  const markAsRead = async (id) => {
-    try {
-      await API.put(`/notifications/${id}/read`);
-      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, isRead: true } : n)));
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch (e) {
-      // ignore
-    }
-  };
-
-  const markAllRead = async () => {
-    try {
-      await API.put(`/notifications/read-all`);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
-    } catch (e) {}
   };
 
   return (
-    <nav className="bg-blue-700 text-white shadow-lg">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+    <>
+      <nav className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
 
-        <h1 className="text-2xl font-bold">AMS</h1>
+            {/* Institutional Brand Logo */}
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition">
+                <FaUniversity />
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-extrabold tracking-widest text-blue-400 block">
+                  Admission Management System
+                </span>
+                <span className="text-lg sm:text-xl font-bold tracking-tight text-white group-hover:text-blue-300 transition">
+                  AMS Portal
+                </span>
+              </div>
+            </Link>
 
-        <div className="flex gap-8 text-lg">
-          <a href="#home" className="hover:text-yellow-300">Home</a>
-          <a href="#notifications" className="hover:text-yellow-300">Notifications</a>
-          <a href="#features" className="hover:text-yellow-300">Features</a>
-          <a href="#contact" className="hover:text-yellow-300">Contact</a>
+            {/* Desktop Navigation Links */}
+            <div className="hidden md:flex items-center gap-8 font-semibold text-sm">
+              <Link to="/" className="hover:text-blue-400 transition">
+                Home
+              </Link>
+              <a href="#notifications" className="hover:text-blue-400 transition">
+                Announcements
+              </a>
+              <a href="#features" className="hover:text-blue-400 transition">
+                Programs & Eligibility
+              </a>
+              <a href="#contact" className="hover:text-blue-400 transition">
+                Help & Contact
+              </a>
+            </div>
+
+            {/* Right Action Bar */}
+            <div className="hidden md:flex items-center gap-4">
+              {/* Apply Now Auth Gate Button */}
+              <button
+                onClick={handleApplyClick}
+                className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer shadow-md hover:shadow-lg"
+              >
+                <FaPlusCircle className="text-sm" /> Apply Now
+              </button>
+
+              {/* Notifications Dropdown */}
+              {isAuthenticated && <NotificationDropdown darkBg={true} />}
+
+              {/* Auth Controls / User Profile Dropdown */}
+              {isAuthenticated ? (
+                <div className="relative">
+                  <button
+                    onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                    className="flex items-center gap-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold uppercase">
+                      {user.name ? user.name.charAt(0) : "S"}
+                    </div>
+                    <span className="max-w-[120px] truncate">{user.name}</span>
+                    <FaChevronDown className="text-xs text-slate-400" />
+                  </button>
+
+                  {/* Dropdown Menu */}
+                  {isProfileMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 text-slate-800 text-sm z-50 animate-fadeIn">
+                      <div className="px-4 py-2.5 border-b border-slate-100">
+                        <p className="font-bold text-slate-900 truncate">{user.name}</p>
+                        <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                      </div>
+
+                      <Link
+                        to="/student"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 font-medium transition"
+                      >
+                        <FaUniversity className="text-blue-600" /> Student Dashboard
+                      </Link>
+
+                      <Link
+                        to="/student/profile"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 font-medium transition"
+                      >
+                        <FaUser className="text-blue-600" /> My Profile
+                      </Link>
+
+                      <Link
+                        to="/student/applications"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 font-medium transition"
+                      >
+                        <FaFileAlt className="text-blue-600" /> My Applications
+                      </Link>
+
+                      <div className="border-t border-slate-100 mt-1 pt-1">
+                        <button
+                          onClick={() => {
+                            setIsProfileMenuOpen(false);
+                            logout();
+                            navigate("/login", { replace: true });
+                          }}
+                          className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 hover:bg-red-50 text-red-600 font-semibold transition cursor-pointer"
+                        >
+                          <FaSignOutAlt /> Log Out
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 text-sm">
+                  <Link
+                    to="/login"
+                    className="text-white hover:text-blue-300 font-bold px-3 py-2 transition"
+                  >
+                    Log In
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-sm transition"
+                  >
+                    Register
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile Menu Toggle */}
+            <div className="flex md:hidden items-center gap-3">
+              <button
+                onClick={handleApplyClick}
+                className="bg-yellow-400 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs"
+              >
+                Apply
+              </button>
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="text-white text-xl p-2"
+              >
+                {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
+              </button>
+            </div>
+
+          </div>
         </div>
 
-        <div className="flex gap-4 items-center">
-          <div className="relative" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-white text-blue-700 shadow-sm hover:bg-gray-100 transition"
-              aria-label="Notifications"
-            >
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-red-500 rounded-full">
-                  {unreadCount}
-                </span>
-              )}
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-                <path d="M12 2C9.243 2 7 4.243 7 7v3.586l-.707.707A1 1 0 006 12v1h12v-1a1 1 0 00-.293-.707L17 10.586V7c0-2.757-2.243-5-5-5z" />
-                <path d="M19 13H5v2h14v-2zm-7 7c1.654 0 3-1.346 3-3h-6c0 1.654 1.346 3 3 3z" />
-              </svg>
-            </button>
-
-            {open && (
-              <div className="absolute right-0 mt-3 w-96 bg-white text-gray-800 rounded-xl shadow-lg overflow-hidden z-50">
-                <div className="p-3 border-b flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <FaBell className="text-blue-600" />
-                    <strong>Notifications</strong>
-                  </div>
-                  <button onClick={markAllRead} className="text-sm text-blue-600 hover:underline">Mark all read</button>
-                </div>
-                <div className="max-h-72 overflow-auto p-2">
-                  {notifications.length === 0 && <div className="p-4 text-sm text-gray-600">No notifications</div>}
-
-                  {/* Unread group */}
-                  {notifications.filter(n => !n.isRead).length > 0 && (
-                    <div className="mb-2">
-                      <div className="text-xs text-gray-500 px-3 py-1">Unread</div>
-                      {notifications.filter(n => !n.isRead).map((n) => (
-                        <div key={n._id} className={`p-3 rounded-lg hover:bg-gray-50 cursor-pointer flex justify-between items-start ${n.isRead ? 'opacity-70' : 'bg-white'}`}>
-                          <div className="flex gap-3">
-                            <div className="mt-1 text-blue-600">
-                              {n.type === 'status_change' ? <FaCheckCircle /> : n.type === 'application_submitted' ? <FaRegEnvelope /> : <FaExclamationCircle />}
-                            </div>
-                            <div onClick={() => markAsRead(n._id)}>
-                              <div className="text-sm font-medium">{n.message}</div>
-                              <div className="text-xs text-gray-500 mt-1">{timeAgo(n.createdAt)}</div>
-                            </div>
-                          </div>
-                          <div>
-                            <Link to={getNotificationLink(n)} onClick={() => setOpen(false)} className="text-blue-600 text-sm hover:underline">Open</Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Earlier group */}
-                  {notifications.filter(n => n.isRead).length > 0 && (
-                    <div>
-                      <div className="text-xs text-gray-500 px-3 py-1">Earlier</div>
-                      {notifications.filter(n => n.isRead).map((n) => (
-                        <div key={n._id} className="p-3 rounded-lg hover:bg-gray-50 cursor-pointer flex justify-between items-start opacity-80">
-                          <div className="flex gap-3">
-                            <div className="mt-1 text-gray-500">
-                              {n.type === 'status_change' ? <FaCheckCircle /> : n.type === 'application_submitted' ? <FaRegEnvelope /> : <FaExclamationCircle />}
-                            </div>
-                            <div>
-                              <div className="text-sm">{n.message}</div>
-                              <div className="text-xs text-gray-500 mt-1">{timeAgo(n.createdAt)}</div>
-                            </div>
-                          </div>
-                          <div>
-                            <Link to={getNotificationLink(n)} onClick={() => setOpen(false)} className="text-blue-600 text-sm hover:underline">Open</Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                </div>
-                <div className="p-2 text-center border-t">
-                  <Link to={user ? (user.role === 'student' ? '/student/applications' : '/admin/applications') : '/login'} onClick={() => setOpen(false)} className="text-blue-700 hover:underline">View all</Link>
-                </div>
+        {/* Mobile Dropdown Menu */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden bg-slate-900 border-b border-slate-800 px-6 py-4 space-y-3 font-semibold text-sm">
+            <Link to="/" className="block py-1 hover:text-blue-400">Home</Link>
+            <a href="#notifications" className="block py-1 hover:text-blue-400">Announcements</a>
+            <a href="#features" className="block py-1 hover:text-blue-400">Programs</a>
+            <a href="#contact" className="block py-1 hover:text-blue-400">Contact</a>
+            
+            {isAuthenticated ? (
+              <div className="pt-3 border-t border-slate-800 space-y-2">
+                <Link to="/student/profile" className="block py-1 text-blue-400 font-bold">My Profile</Link>
+                <Link to="/student/applications" className="block py-1 text-blue-400 font-bold">My Applications</Link>
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    logout();
+                    navigate("/login", { replace: true });
+                  }}
+                  className="block w-full text-left py-1 text-red-400 font-bold"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="pt-3 border-t border-slate-800 flex gap-3">
+                <Link to="/login" className="flex-1 bg-slate-800 text-center py-2 rounded-lg">Login</Link>
+                <Link to="/register" className="flex-1 bg-blue-600 text-center py-2 rounded-lg">Register</Link>
               </div>
             )}
           </div>
+        )}
+      </nav>
 
-          {user ? (
-            <>
-              <div className="text-sm">{user.name}</div>
-              <button onClick={logout} className="bg-white text-blue-700 px-3 py-2 rounded-lg font-semibold hover:bg-gray-200">Logout</button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="bg-white text-blue-700 px-5 py-2 rounded-lg font-semibold hover:bg-gray-200">Login</Link>
-              <Link to="/register" className="bg-yellow-400 text-black px-5 py-2 rounded-lg font-semibold hover:bg-yellow-300">Register</Link>
-            </>
-          )}
-
-        </div>
-
-      </div>
-    </nav>
+      {/* AUTH GATE MODAL */}
+      <AuthGateModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        targetPath="/student/apply"
+      />
+    </>
   );
 }
-
-// helper: relative time
-function timeAgo(dateStr) {
-  const d = new Date(dateStr);
-  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (diff < 60) return `${diff}s ago`;
-  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
-  return `${Math.floor(diff/86400)}d ago`;
-}
-
-function getNotificationLink(n) {
-  if (!n) return '/';
-  if (n.type === 'status_change') return '/student/applications';
-  if (n.type === 'application_submitted') return '/student/applications';
-  return '/';
-}
-
-export default Navbar;

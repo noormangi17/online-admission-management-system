@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 import API from "../../services/api";
 import AdminLayout from "../../components/admin/AdminLayout";
+import { FaBookOpen, FaPlusCircle, FaEdit, FaTrash } from "react-icons/fa";
 
 export default function ManageCourses() {
   const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -13,159 +16,127 @@ export default function ManageCourses() {
 
   const fetchCourses = async () => {
     try {
+      setLoading(true);
       const res = await API.get("/courses");
       setCourses(res.data.courses || []);
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this course?"
-    );
+  const handleDelete = async (id, courseName) => {
+    const result = await Swal.fire({
+      title: "Delete Course Offering?",
+      text: `Are you sure you want to remove "${courseName}"?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, Delete Course",
+    });
 
-    if (!confirmDelete) return;
+    if (!result.isConfirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
-
-      await API.delete(`/courses/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      alert("Course deleted successfully!");
-
+      await API.delete(`/courses/${id}`);
+      Swal.fire("Deleted!", "Course has been removed.", "success");
       fetchCourses();
     } catch (err) {
-      console.error(err);
-      alert(
-        err.response?.data?.message || "Failed to delete course"
-      );
+      Swal.fire("Error", err.response?.data?.message || "Failed to delete course", "error");
     }
   };
 
   return (
     <AdminLayout>
-      <div className="bg-white rounded-xl shadow-lg p-6">
-
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-blue-700">
-            Manage Courses
-          </h1>
+      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <FaBookOpen className="text-blue-600" /> Manage Academic Programs
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Active university degree offerings, duration, seats, and fee structure
+            </p>
+          </div>
 
           <button
             onClick={() => navigate("/admin/add-course")}
-            className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-lg"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-sm"
           >
-            + Add Course
+            <FaPlusCircle /> Add New Course
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-
-          <table className="w-full border-collapse">
-
-            <thead>
-
-              <tr className="bg-blue-700 text-white">
-
-                <th className="p-3 text-left">Course</th>
-                <th className="p-3 text-left">Duration</th>
-                <th className="p-3 text-left">Fee</th>
-                <th className="p-3 text-left">Seats</th>
-                <th className="p-3 text-left">Available</th>
-                <th className="p-3 text-left">Status</th>
-                <th className="p-3 text-center">Actions</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {courses.length === 0 ? (
+        {loading ? (
+          <div className="text-center py-16">
+            <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mx-auto"></div>
+            <p className="text-xs text-slate-500 mt-2">Loading course catalog...</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200/80">
                 <tr>
-                  <td
-                    colSpan="7"
-                    className="text-center py-6 text-gray-500"
-                  >
-                    No courses found.
-                  </td>
+                  <th className="px-6 py-4">Program Name</th>
+                  <th className="px-6 py-4">Duration</th>
+                  <th className="px-6 py-4">Fee / Sem</th>
+                  <th className="px-6 py-4">Total Seats</th>
+                  <th className="px-6 py-4">Available</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 text-center">Actions</th>
                 </tr>
-              ) : (
-                courses.map((course) => (
-                  <tr
-                    key={course._id}
-                    className="border-b hover:bg-gray-100"
-                  >
-
-                    <td className="p-3">
-                      {course.courseName}
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {courses.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="text-center py-12 text-slate-500">
+                      No course offerings found. Click "Add New Course" to create one.
                     </td>
-
-                    <td className="p-3">
-                      {course.duration}
-                    </td>
-
-                    <td className="p-3">
-                      Rs. {course.fee}
-                    </td>
-
-                    <td className="p-3">
-                      {course.totalSeats}
-                    </td>
-
-                    <td className="p-3">
-                      {course.availableSeats}
-                    </td>
-
-                    <td className="p-3">
-                      {course.isActive ? (
-                        <span className="text-green-600 font-semibold">
-                          Active
-                        </span>
-                      ) : (
-                        <span className="text-red-600 font-semibold">
-                          Inactive
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="p-3 text-center">
-
-                      <button
-                        onClick={() =>
-                          navigate(`/admin/edit-course/${course._id}`)
-                        }
-                        className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded mr-2"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          handleDelete(course._id)
-                        }
-                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
-                      >
-                        Delete
-                      </button>
-
-                    </td>
-
                   </tr>
-                ))
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
+                ) : (
+                  courses.map((course) => (
+                    <tr key={course._id} className="hover:bg-slate-50/80 transition">
+                      <td className="px-6 py-4 font-bold text-slate-900">{course.courseName}</td>
+                      <td className="px-6 py-4 text-slate-600">{course.duration}</td>
+                      <td className="px-6 py-4 font-bold text-blue-700">Rs. {(course.fee || 0).toLocaleString()}</td>
+                      <td className="px-6 py-4 text-slate-700 font-medium">{course.totalSeats}</td>
+                      <td className="px-6 py-4 font-bold text-slate-900">{course.availableSeats}</td>
+                      <td className="px-6 py-4">
+                        {course.isActive ? (
+                          <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-red-100 text-red-800">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="flex gap-2 justify-center">
+                          <button
+                            onClick={() => navigate(`/admin/edit-course/${course._id}`)}
+                            className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <FaEdit /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(course._id, course.courseName)}
+                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <FaTrash /> Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );

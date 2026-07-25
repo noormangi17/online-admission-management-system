@@ -23,6 +23,7 @@ const ApplicationSchema = new mongoose.Schema(
       fullName: { type: String, required: true },
       fatherName: { type: String, required: true },
       motherName: { type: String, required: true },
+      cnic: { type: String, default: '' },
       dob: { type: Date, required: true },
       gender: { type: String, enum: ['male', 'female', 'other'], required: true },
       email: { type: String, required: true },
@@ -51,6 +52,12 @@ const ApplicationSchema = new mongoose.Schema(
       enum: ['pending', 'under_review', 'approved', 'rejected'],
       default: 'pending',
     },
+    challanStatus: {
+      type: String,
+      enum: ['Pending', 'Paid', 'Verified'],
+      default: 'Pending',
+    },
+    challanNumber: { type: String, unique: true, sparse: true, index: true },
     remarks: { type: String, default: '' },
     statusHistory: [StatusHistorySchema],
 
@@ -59,14 +66,20 @@ const ApplicationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Auto-generate applicationId like ADM-2024-0001
+// Auto-generate applicationId like ADM-2024-0001 and challanNumber like CHAL-2024-0001
 ApplicationSchema.pre('save', async function (next) {
   if (this.isNew) {
     const year = new Date().getFullYear();
     const count = await mongoose.model('Application').countDocuments({
       applicationId: { $regex: `^ADM-${year}-` },
     });
-    this.applicationId = `ADM-${year}-${String(count + 1).padStart(4, '0')}`;
+    const seqStr = String(count + 1).padStart(4, '0');
+    if (!this.applicationId) {
+      this.applicationId = `ADM-${year}-${seqStr}`;
+    }
+    if (!this.challanNumber) {
+      this.challanNumber = `CHAL-${year}-${seqStr}`;
+    }
     this.statusHistory.push({ status: 'pending', remark: 'Application submitted' });
   }
   next();

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  register, login, getMe, forgotPassword, resetPassword, changePassword, updateProfile,
+  register, login, getMe, forgotPassword, resetPassword, changePassword, updateProfile, getStudentProfile,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
@@ -11,6 +11,7 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.post('/change-password', protect, changePassword);
 router.get('/me', protect, getMe);
+router.get('/profile', protect, getStudentProfile);
 router.put('/profile', protect, updateProfile);
 
 module.exports = router;
