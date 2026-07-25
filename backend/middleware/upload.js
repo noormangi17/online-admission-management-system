@@ -2,12 +2,15 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 
-// Upload folders
+// Base uploads directory relative to backend root
+const uploadsDir = path.join(__dirname, "..", "uploads");
+
+// Upload subfolders
 const folders = {
-  profilePhoto: "uploads/photos",
-  marksheet10: "uploads/marksheets",
-  marksheet12: "uploads/marksheets",
-  idProof: "uploads/idproofs",
+  profilePhoto: path.join(uploadsDir, "photos"),
+  marksheet10: path.join(uploadsDir, "marksheets"),
+  marksheet12: path.join(uploadsDir, "marksheets"),
+  idProof: path.join(uploadsDir, "idproofs"),
 };
 
 // Create folders if they don't exist
@@ -20,8 +23,11 @@ Object.values(folders).forEach((folder) => {
 // Storage
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const folder = folders[file.fieldname] || "uploads";
-    cb(null, folder);
+    const targetFolder = folders[file.fieldname] || uploadsDir;
+    if (!fs.existsSync(targetFolder)) {
+      fs.mkdirSync(targetFolder, { recursive: true });
+    }
+    cb(null, targetFolder);
   },
 
   filename: (req, file, cb) => {
@@ -37,13 +43,6 @@ const storage = multer.diskStorage({
 
 // File Filter
 const fileFilter = (req, file, cb) => {
-  console.log("=================================");
-  console.log("Field Name :", file.fieldname);
-  console.log("Original Name :", file.originalname);
-  console.log("Extension :", path.extname(file.originalname));
-  console.log("Mime Type :", file.mimetype);
-  console.log("=================================");
-
   const allowedExtensions = [".jpg", ".jpeg", ".png", ".pdf"];
   const ext = path.extname(file.originalname).toLowerCase();
 
@@ -53,6 +52,7 @@ const fileFilter = (req, file, cb) => {
 
   return cb(new Error("Only JPG, JPEG, PNG and PDF files are allowed"));
 };
+
 // Multer Upload
 const upload = multer({
   storage,

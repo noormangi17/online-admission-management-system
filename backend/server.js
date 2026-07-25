@@ -43,7 +43,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Static Upload Folder (with Cross-Network CORS Headers)
-const staticUploadsHandler = express.static(path.join(__dirname, "uploads"), {
+const uploadsPath = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsPath)) {
+    fs.mkdirSync(uploadsPath, { recursive: true });
+}
+const subfolders = ["photos", "marksheets", "idproofs"];
+subfolders.forEach((sub) => {
+    const subPath = path.join(uploadsPath, sub);
+    if (!fs.existsSync(subPath)) {
+        fs.mkdirSync(subPath, { recursive: true });
+    }
+});
+
+const staticUploadsHandler = express.static(uploadsPath, {
     setHeaders: (res) => {
         res.setHeader("Access-Control-Allow-Origin", "*");
         res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

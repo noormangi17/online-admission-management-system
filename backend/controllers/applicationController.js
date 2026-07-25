@@ -5,7 +5,15 @@ const Settings = require('../models/Settings');
 const sendEmail = require('../utils/sendEmail');
 const { generateApplicationPDF } = require('../utils/generatePDF');
 
-const filePath = (file) => (file ? `/${file.path.replace(/\\/g, '/')}` : '');
+const filePath = (file) => {
+  if (!file) return '';
+  const normalized = file.path.replace(/\\/g, '/');
+  const index = normalized.indexOf('uploads/');
+  if (index !== -1) {
+    return '/' + normalized.substring(index);
+  }
+  return '/' + (normalized.startsWith('/') ? normalized.substring(1) : normalized);
+};
 
 // @desc    Submit new application
 // @route   POST /api/applications
