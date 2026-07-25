@@ -2,7 +2,8 @@ require("dotenv").config();
 
 console.log("=================================");
 console.log("Current Directory :", __dirname);
-console.log("Mongo URI :", process.env.MONGO_URI);
+console.log("Process CWD       :", process.cwd());
+console.log("Mongo URI         :", process.env.MONGO_URI);
 console.log("=================================");
 
 const express = require("express");
@@ -25,8 +26,6 @@ if (process.env.FRONTEND_URLS) {
 }
 allowedOrigins.push("http://localhost:5173", "http://localhost:3000", "http://localhost:5174", "https://online-admission-management-system.vercel.app");
 
-console.log('Allowed CORS origins:', allowedOrigins);
-
 app.use(cors({
     origin: function (origin, callback) {
         if (!origin) return callback(null, true);
@@ -34,7 +33,6 @@ app.use(cors({
         if (allowedOrigins.length === 0 || allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes("*")) {
             return callback(null, true);
         }
-        // Allow origin dynamically in production for seamless communication
         return callback(null, true);
     },
     credentials: true,
@@ -43,27 +41,32 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static Upload Folder (with Cross-Network CORS Headers)
-const uploadsPath = path.join(__dirname, "uploads");
-if (!fs.existsSync(uploadsPath)) {
-    fs.mkdirSync(uploadsPath, { recursive: true });
-}
-const subfolders = ["photos", "marksheets", "idproofs"];
-subfolders.forEach((sub) => {
-    const subPath = path.join(uploadsPath, sub);
-    if (!fs.existsSync(subPath)) {
-        fs.mkdirSync(subPath, { recursive: true });
-    }
-});
+// Multi-location Static Upload Middleware for Railway Persistent Volume Compatibility
+const possibleUploadDirs = [
+    path.join(__dirname, "uploads"),
+    path.join(process.cwd(), "uploads"),
+    path.join(process.cwd(), "backend", "uploads"),
+    "/app/backend/uploads",
+    "/app/uploads",
+];
 
-const staticUploadsHandler = express.static(uploadsPath, {
-    setHeaders: (res) => {
-        res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+possibleUploadDirs.forEach((dir) => {
+    try {
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+        }
+        const handler = express.static(dir, {
+            setHeaders: (res) => {
+                res.setHeader("Access-Control-Allow-Origin", "*");
+                res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+            }
+        });
+        app.use("/uploads", handler);
+        app.use("/api/uploads", handler);
+    } catch (e) {
+        console.error("Upload dir error:", e.message);
     }
 });
-app.use("/uploads", staticUploadsHandler);
-app.use("/api/uploads", staticUploadsHandler);
 
 // Health Route
 app.get("/", (req, res) => {
