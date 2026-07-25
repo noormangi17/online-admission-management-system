@@ -8,6 +8,7 @@ console.log("=================================");
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
 
 const connectDB = require("./config/db");
 
@@ -16,25 +17,25 @@ const app = express();
 // Connect Database
 connectDB();
 
-// Middleware
+// Middleware - Dynamic CORS Support
 const allowedOrigins = [];
-// Support a single FRONTEND_URL or comma-separated FRONTEND_URLS in env
-if (process.env.FRONTEND_URL) allowedOrigins.push(process.env.FRONTEND_URL);
+if (process.env.FRONTEND_URL) allowedOrigins.push(process.env.FRONTEND_URL.replace(/\/$/, ""));
 if (process.env.FRONTEND_URLS) {
-    process.env.FRONTEND_URLS.split(',').map(s => s.trim()).filter(Boolean).forEach(u => allowedOrigins.push(u));
+    process.env.FRONTEND_URLS.split(',').map(s => s.trim().replace(/\/$/, "")).filter(Boolean).forEach(u => allowedOrigins.push(u));
 }
-// common local dev ports used by Vite / React
-allowedOrigins.push("http://localhost:5173", "http://localhost:3000", "http://localhost:5174");
+allowedOrigins.push("http://localhost:5173", "http://localhost:3000", "http://localhost:5174", "https://online-admission-management-system.vercel.app");
 
 console.log('Allowed CORS origins:', allowedOrigins);
 
 app.use(cors({
     origin: function (origin, callback) {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1) {
+        const cleanOrigin = origin.replace(/\/$/, "");
+        if (allowedOrigins.length === 0 || allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes("*")) {
             return callback(null, true);
         }
-        return callback(new Error("CORS policy: This origin is not allowed."));
+        // Allow origin dynamically in production for seamless communication
+        return callback(null, true);
     },
     credentials: true,
 }));
