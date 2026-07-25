@@ -1,9 +1,9 @@
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { FaUser, FaPlusCircle, FaFileAlt, FaCog, FaSignOutAlt, FaUniversity } from "react-icons/fa";
+import { FaUser, FaPlusCircle, FaFileAlt, FaCog, FaSignOutAlt, FaUniversity, FaTimes } from "react-icons/fa";
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen, onClose }) {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
@@ -19,22 +19,34 @@ export default function Sidebar() {
         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-transparent"
     }`;
 
-  return (
-    <aside className="w-64 bg-white border-r border-slate-200/80 min-h-screen flex flex-col justify-between shrink-0 shadow-xs">
+  const sidebarContent = (
+    <div className="h-full flex flex-col justify-between">
       <div>
         {/* Top Header Logo */}
-        <div className="p-6 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            <FaUniversity />
+        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+              <FaUniversity />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold text-slate-900 tracking-tight leading-none">
+                AMS Portal
+              </h1>
+              <span className="text-[10px] text-blue-600 font-extrabold uppercase tracking-widest block mt-0.5">
+                Student Desk
+              </span>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-extrabold text-slate-900 tracking-tight leading-none">
-              AMS Portal
-            </h1>
-            <span className="text-[10px] text-blue-600 font-extrabold uppercase tracking-widest block mt-0.5">
-              Student Desk
-            </span>
-          </div>
+
+          {/* Close button for mobile */}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="md:hidden text-slate-400 hover:text-slate-600 p-2 rounded-lg"
+            >
+              <FaTimes className="text-lg" />
+            </button>
+          )}
         </div>
 
         {/* User Quick Info */}
@@ -50,19 +62,19 @@ export default function Sidebar() {
 
         {/* Navigation Links */}
         <nav className="mt-4 flex flex-col space-y-1">
-          <NavLink to="/student" end className={navLinkClass}>
+          <NavLink to="/student" end className={navLinkClass} onClick={onClose}>
             <FaUniversity className="text-base" /> Overview
           </NavLink>
-          <NavLink to="/student/profile" className={navLinkClass}>
+          <NavLink to="/student/profile" className={navLinkClass} onClick={onClose}>
             <FaUser className="text-base" /> My Profile
           </NavLink>
-          <NavLink to="/student/apply" className={navLinkClass}>
+          <NavLink to="/student/apply" className={navLinkClass} onClick={onClose}>
             <FaPlusCircle className="text-base" /> Apply Admission
           </NavLink>
-          <NavLink to="/student/applications" className={navLinkClass}>
+          <NavLink to="/student/applications" className={navLinkClass} onClick={onClose}>
             <FaFileAlt className="text-base" /> My Applications
           </NavLink>
-          <NavLink to="/student/settings" className={navLinkClass}>
+          <NavLink to="/student/settings" className={navLinkClass} onClick={onClose}>
             <FaCog className="text-base" /> Settings
           </NavLink>
         </nav>
@@ -77,6 +89,31 @@ export default function Sidebar() {
           <FaSignOutAlt /> Log Out
         </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Permanent Sidebar */}
+      <aside className="hidden md:flex w-64 bg-white border-r border-slate-200/80 min-h-screen flex-col shrink-0 shadow-xs">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Slide-Out Drawer Overlay */}
+      {isOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            onClick={onClose}
+          ></div>
+
+          {/* Drawer Box */}
+          <div className="relative w-72 bg-white h-full shadow-2xl z-10 flex flex-col">
+            {sidebarContent}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

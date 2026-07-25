@@ -45,14 +45,22 @@ export default function StudentDashboard() {
   const approvedCount = applications.filter(a => a.status === "approved").length;
   const paidCount = applications.filter(a => a.challanStatus === "Paid" || a.challanStatus === "Verified").length;
 
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
   return (
     <div className="flex min-h-screen bg-slate-50 font-sans text-slate-900">
-      <Sidebar />
+      <Sidebar
+        isOpen={isMobileSidebarOpen}
+        onClose={() => setIsMobileSidebarOpen(false)}
+      />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Topbar title="Student Portal Overview" />
+        <Topbar
+          title="Student Portal Overview"
+          onToggleMobileSidebar={() => setIsMobileSidebarOpen((v) => !v)}
+        />
 
-        <div className="p-6 sm:p-8 space-y-6 max-w-7xl">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl">
           
           {/* HERO GREETING CARD */}
           <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden border border-slate-800">
