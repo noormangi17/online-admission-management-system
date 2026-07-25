@@ -30,7 +30,26 @@ exports.createApplication = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'No seats available in this course' });
     }
 
+    // Check if student has already applied for this exact program
+    const existingApp = await Application.findOne({
+      studentId: req.user._id,
+      courseApplied,
+    });
+    if (existingApp) {
+      return res.status(400).json({
+        success: false,
+        message: `You have already submitted an application for "${course.courseName}". Multiple applications for the same program are not allowed.`
+      });
+    }
+
+    // Check for mandatory document uploads
     const files = req.files || {};
+    if (!files.profilePhoto?.[0] || !files.marksheet10?.[0] || !files.marksheet12?.[0] || !files.idProof?.[0]) {
+      return res.status(400).json({
+        success: false,
+        message: 'Document upload required: Please attach all required files (Profile Photo, 10th Marksheet, 12th Marksheet, and ID Proof) before submitting your application.'
+      });
+    }
 
     const application = await Application.create({
       studentId: req.user._id,

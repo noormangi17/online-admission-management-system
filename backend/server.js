@@ -42,10 +42,15 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static Upload Folder
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-// Also serve uploads when frontend or proxy prefixes API with /api
-app.use("/api/uploads", express.static(path.join(__dirname, "uploads")));
+// Static Upload Folder (with Cross-Network CORS Headers)
+const staticUploadsHandler = express.static(path.join(__dirname, "uploads"), {
+    setHeaders: (res) => {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+});
+app.use("/uploads", staticUploadsHandler);
+app.use("/api/uploads", staticUploadsHandler);
 
 // Health Route
 app.get("/", (req, res) => {

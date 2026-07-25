@@ -1,22 +1,19 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (err) {
-        console.error("Failed to parse stored user", err);
-        localStorage.removeItem("user");
-      }
+  // Synchronous initialization so page refreshes never bounce or break protected routes
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem("user");
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (err) {
+      console.error("Failed to parse stored user", err);
+      localStorage.removeItem("user");
+      return null;
     }
-  }, []);
+  });
 
   const login = (userData, token) => {
     localStorage.setItem("user", JSON.stringify(userData));

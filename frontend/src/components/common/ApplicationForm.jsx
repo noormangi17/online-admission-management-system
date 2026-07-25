@@ -61,6 +61,24 @@ const fetchCourses = async () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (!formData.courseApplied) {
+            Swal.fire({
+                icon: "warning",
+                title: "Course Required",
+                text: "Please select an academic program to apply for.",
+            });
+            return;
+        }
+
+        if (!formData.profilePhoto || !formData.marksheet10 || !formData.marksheet12 || !formData.idProof) {
+            Swal.fire({
+                icon: "warning",
+                title: "Required Documents Missing",
+                text: "Please upload all 4 required documents (Profile Photo, 10th Marksheet, 12th Marksheet, and ID Proof) before submitting your application.",
+            });
+            return;
+        }
+
         try {
             const token = localStorage.getItem("token");
 

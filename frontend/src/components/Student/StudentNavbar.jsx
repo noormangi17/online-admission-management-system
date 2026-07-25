@@ -121,7 +121,7 @@ export default function StudentNavbar() {
                           onClick={() => {
                             setIsProfileMenuOpen(false);
                             logout();
-                            navigate("/login", { replace: true });
+                            navigate("/", { replace: true });
                           }}
                           className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 hover:bg-red-50 text-red-600 font-semibold transition cursor-pointer"
                         >
@@ -184,7 +184,7 @@ export default function StudentNavbar() {
                   onClick={() => {
                     setIsMobileMenuOpen(false);
                     logout();
-                    navigate("/login", { replace: true });
+                    navigate("/", { replace: true });
                   }}
                   className="block w-full text-left py-1 text-red-400 font-bold"
                 >

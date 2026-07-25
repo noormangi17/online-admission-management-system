@@ -8,7 +8,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   const navLinkClass = ({ isActive }) =>
