@@ -206,16 +206,21 @@ exports.updateApplicationStatus = async (req, res, next) => {
     if (remark) application.remarks = remark;
     application.statusHistory.push({ status, remark: remark || '', changedBy: req.user._id });
 
-    // If newly approved, decrement available seats
-    if (status === 'approved' && previousStatus !== 'approved' && application.courseApplied) {
-      const course = await Course.findById(application.courseApplied._id);
-      if (course && course.availableSeats > 0) {
-        course.availableSeats -= 1;
+    await application.save();
+
+    // Dynamically sync course availableSeats from DB approved count
+    if (application.courseApplied) {
+      const courseId = application.courseApplied._id || application.courseApplied;
+      const course = await Course.findById(courseId);
+      if (course) {
+        const approvedCount = await Application.countDocuments({
+          courseApplied: courseId,
+          status: 'approved',
+        });
+        course.availableSeats = Math.max(0, course.totalSeats - approvedCount);
         await course.save();
       }
     }
-
-    await application.save();
 
     await Notification.create({
       userId: application.studentId,
