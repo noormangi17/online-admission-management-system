@@ -1,3 +1,4 @@
+const path = require('path');
 const cloudinary = require('../config/cloudinary');
 const fs = require('fs');
 
@@ -6,16 +7,25 @@ const uploadFileToCloud = async (file) => {
 
   if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
     try {
-      const result = await cloudinary.uploader.upload(file.path, {
+      const ext = path.extname(file.originalname || file.path).toLowerCase();
+      const isPdf = ext === '.pdf' || file.mimetype === 'application/pdf';
+
+      const options = {
         folder: 'admission_system_uploads',
-        resource_type: 'auto',
-      });
+        resource_type: isPdf ? 'raw' : 'auto',
+        use_filename: true,
+        unique_filename: true,
+      };
+
+      const result = await cloudinary.uploader.upload(file.path, options);
+
       // Clean up temporary local file if present
       try {
         if (fs.existsSync(file.path)) {
           fs.unlinkSync(file.path);
         }
       } catch (e) {}
+
       return result.secure_url;
     } catch (err) {
       console.error('Cloudinary upload error:', err.message);
