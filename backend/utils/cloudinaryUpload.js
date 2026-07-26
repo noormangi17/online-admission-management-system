@@ -10,14 +10,29 @@ const uploadFileToCloud = async (file) => {
       const ext = path.extname(file.originalname || file.path).toLowerCase();
       const isPdf = ext === '.pdf' || file.mimetype === 'application/pdf';
 
-      const options = {
-        folder: 'admission_system_uploads',
-        resource_type: isPdf ? 'raw' : 'auto',
-        use_filename: true,
-        unique_filename: true,
-      };
-
-      const result = await cloudinary.uploader.upload(file.path, options);
+      let result;
+      if (isPdf) {
+        try {
+          result = await cloudinary.uploader.upload(file.path, {
+            folder: 'admission_system_uploads',
+            resource_type: 'raw',
+            use_filename: true,
+            unique_filename: true,
+          });
+        } catch (rawErr) {
+          console.warn('Raw PDF upload fallback:', rawErr.message);
+          result = await cloudinary.uploader.upload(file.path, {
+            folder: 'admission_system_uploads',
+            resource_type: 'image',
+            format: 'jpg',
+          });
+        }
+      } else {
+        result = await cloudinary.uploader.upload(file.path, {
+          folder: 'admission_system_uploads',
+          resource_type: 'image',
+        });
+      }
 
       // Clean up temporary local file if present
       try {
@@ -26,7 +41,7 @@ const uploadFileToCloud = async (file) => {
         }
       } catch (e) {}
 
-      return result.secure_url;
+      return result?.secure_url || '';
     } catch (err) {
       console.error('Cloudinary upload error:', err.message);
     }
